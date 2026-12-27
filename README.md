@@ -1,29 +1,98 @@
-# mousetrap
+# mousetrap-cs
 
-An unofficial C# conversion of the Go module [`github.com/inconshreveable/mousetrap`](https://github.com/inconshreveable/mousetrap), produced by [go2cs](https://github.com/ritchiecarroll/go2cs) as a proof of its third-party conversion path.
+[![converted by go2cs](https://cdn.jsdelivr.net/gh/ritchiecarroll/go2cs@master/docs/images/go2cs-badge.svg)](https://go2cs.net) [![Tests](https://img.shields.io/badge/Tests-no_Go_tests,_behavior_on_5_RIDs-blue?logo=go)](https://github.com/ritchiecarroll/mousetrap-cs/blob/nuget-1.1.0.4/VALIDATION.md) [![C# Source](https://img.shields.io/badge/C%23_Source-@1.1.0.4-512BD4?logo=dotnet)](https://github.com/ritchiecarroll/mousetrap-cs/tree/nuget-1.1.0.4)
+[![Go module](https://img.shields.io/badge/Go_module-@v1.1.0-00ADD8?logo=go)](https://pkg.go.dev/github.com/inconshreveable/mousetrap@v1.1.0) [![go2cs](https://img.shields.io/badge/go2cs-@1.26.12.1-512BD4?logo=dotnet)](https://github.com/ritchiecarroll/go2cs/tree/nuget-1.26.12.1)
 
-This repository is not affiliated with or endorsed by Alan Shreve, the authors of `github.com/inconshreveable/mousetrap`, or the Go project. Go users should use the upstream module.
+[github.com/inconshreveable/mousetrap](https://github.com/inconshreveable/mousetrap), a Go package that tells whether
+a Windows program was started from File Explorer, converted to C# by [go2cs](https://github.com/ritchiecarroll/go2cs)
+and published on NuGet as
+[nugetgo.github.com.inconshreveable.mousetrap](https://www.nuget.org/packages/nugetgo.github.com.inconshreveable.mousetrap).
 
-## Upstream
+This conversion is unofficial: it is made by the go2cs project, and is not affiliated with or endorsed by Alan Shreve
+or the Go project. Go programs should use the original.
+
+It is for Go code that was converted to C# and uses this module, and C# code can call it too.
+
+## Install
+
+```
+dotnet add package nugetgo.github.com.inconshreveable.mousetrap
+```
+
+The package needs .NET 10. It brings the parts of the Go standard library it uses, as the `go.*` packages of go2cs.
+
+## Example
+
+A C# program that calls the package. In a new console project, replace `Program.cs` with it.
+
+```csharp
+using mousetrap = go.github.com.inconshreveable.mousetrap_package;
+
+if (mousetrap.StartedByExplorer())
+{
+    Console.WriteLine("This is a command-line program. Start it from a terminal.");
+    Console.ReadKey();
+    return;
+}
+Console.WriteLine("Started from a terminal.");
+```
+
+It prints (run on Linux on 2026-12-27, with the package 1.1.0.4 from nuget.org):
+
+```text
+Started from a terminal.
+```
+
+## What was tested
+
+The module has no Go tests. Instead, one sample program was run with `go run` and, converted, with `dotnet`, on
+Windows, and on Linux and macOS with both processor architectures (x64 and arm64), with go2cs 1.26.12.1. The output
+was the same, byte for byte, on all five. [VALIDATION.md](VALIDATION.md) has the runs.
+
+## Versions
 
 | | |
 |:--|:--|
-| Module | `github.com/inconshreveable/mousetrap` |
-| Version | `v1.1.0` |
-| Sum | `h1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=` |
+| Go module | `github.com/inconshreveable/mousetrap` v1.1.0 |
+| Checksum | `h1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=` |
+| NuGet package | 1.1.0.4, from the tag [nuget-1.1.0.4](https://github.com/ritchiecarroll/mousetrap-cs/tree/nuget-1.1.0.4) |
+| go2cs | 1.26.12.1 |
+| Go standard library | Go 1.26.12 |
 
-## NuGet
+A rebuild of the same Go version adds a fourth, revision part: `1.1.0.N`, where N counts up from 1. The package holds
+one assembly per operating system: `StartedByExplorer` has a Windows body and a body for every other system, so
+`lib/net10.0/` carries the Windows assembly and `runtimes/<rid>/lib/net10.0/` carries each runtime's (win-x64,
+linux-x64, linux-arm64, osx-x64, osx-arm64).
 
-Published as
-[`nugetgo.github.com.inconshreveable.mousetrap`](https://www.nuget.org/packages/nugetgo.github.com.inconshreveable.mousetrap)
-1.1.0, rebuilt as 1.1.0.4 from this repository's tag `nuget-1.1.0.4`. A rebuild of the same Go version adds a fourth,
-revision part: `1.1.0.N`, where N counts up from 1. The package holds one assembly per operating system:
-`StartedByExplorer` has a Windows body and a body for every other system, so `lib/net10.0/` carries the Windows assembly
-and `runtimes/<rid>/lib/net10.0/` carries each runtime's (win-x64, linux-x64, linux-arm64, osx-x64, osx-arm64).
+## Differences and limits
 
-unofficial go2cs C# conversion of github.com/inconshreveable/mousetrap v1.1.0, built on the Go 1.26.12 standard
-library; not affiliated with or endorsed by Alan Shreve or the Go project. Security: the Go standard library this
-package is built on includes no Go security fixes released after Go 1.26.12; review before any production use.
+- On every other system than Windows the answer is always `false`, as in Go.
+- The C# API is the Go API. Methods are extension methods, so the namespace that holds the package needs a `using` of
+  its own. A pointer is `ж<T>`, and `.Value` reads through it. A Go string is `@string`. A Go error is a result, not
+  an exception, so check it.
+- It is usually slower than the Go original ([why](https://go2cs.net/FAQ.html#is-converted-code-slower-than-go)). The
+  speed of this package has not been measured.
+- It is compiled against the `go.*` packages of go2cs 1.26.12.1. A later release can need a rebuild of this package.
+- The Go standard library in it is that of Go 1.26.12, without the security fixes that Go released later. Review it
+  before any use in production.
+
+[Consuming converted Go from C#](https://go2cs.net/ConsumingGoFromCSharp.html) shows how each part of Go looks in C#,
+and [Limitations](https://go2cs.net/Limitations.html) has the differences in general.
+
+## Convert it yourself
+
+You need Go 1.26 and the .NET 10 SDK.
+
+```
+dotnet tool install -g go2cs --version 1.26.12.1
+git clone --branch v1.1.0 https://github.com/inconshreveable/mousetrap
+cd mousetrap
+go2cs -recurse=nuget . ../mousetrap-converted
+```
+
+The C# project is then under `src/github.com/inconshreveable/mousetrap` in the output folder, and `dotnet build`
+builds it. It can differ from this repository in small things, such as the first lines of each file, which name the
+version of the module.
 
 ## What is here
 
@@ -31,7 +100,7 @@ package is built on includes no Go security fixes released after Go 1.26.12; rev
 |:--|:--|
 | `mousetrap/*.cs`, `mousetrap/github.com.inconshreveable.mousetrap.csproj` | the module's root package, converted for linux/amd64: C# generated by go2cs from the Go source. Do not edit it: change the Go module and convert again. |
 | `mousetrap/Directory.Build.targets` | written by the nugetgo pack: the assembly's copyright names the upstream holder |
-| `mousetrap/nuget/README.md` | the package's README on nuget.org: its About section is written by hand, and the nugetgo pack rewrites only its generated block |
+| `mousetrap/nuget/README.md` | the package's README on nuget.org: the nugetgo pack rewrites its generated block, and the rest is written by hand |
 | `Directory.Build.props`, `Directory.Build.targets` | the build settings go2cs generated; `GoStdLibVersion` is set here |
 | `LICENSE` | the upstream license, verbatim (Apache 2.0) |
 | `VALIDATION.md` | the behavioral proof the NuGet package ships, one row per runtime, byte for byte as packed |
@@ -42,7 +111,7 @@ nearest `Directory.Build.targets` above its own directory, which is the root one
 The package's Windows and macOS assemblies are converted from the same source with `-platforms windows/amd64` and
 `-platforms darwin/amd64`; the Windows conversion carries `trap_windows.go` where this one carries `trap_others.go`.
 
-## Building
+### Build this source
 
 ```
 cd mousetrap
@@ -52,7 +121,7 @@ dotnet build github.com.inconshreveable.mousetrap.csproj -c Release -p:GoStdLibV
 The restore takes the `go.*` packages from nuget.org. `-p:GoStdLibVersion=1.26.12.1` pins the go2cs standard-library
 release the package was built against; without it the build takes the newest `1.26.*`.
 
-## Provenance
+### How it was made
 
 Converted with `go2cs -recurse=nuget -platforms linux/amd64` at go2cs commit `a2444c05ce`: the go.* 1.26.12.1 release
 record with two tools commits on top (the binary-compatibility guard's break-floor rule and the go2cs badge's image
@@ -61,10 +130,13 @@ mousetrap has no Go tests; its proof is one behavior row per shipped runtime: th
 `go run` and, converted against the package, with `dotnet`, on a hosted runner of that operating system, with
 byte-identical output. The package ships those rows as `VALIDATION.md`.
 
-## License
+## License and thanks
 
 The conversion is a derivative of the upstream source and carries its license. [LICENSE](LICENSE) is the upstream
 license, verbatim (Apache 2.0).
+
+The library is the work of Alan Shreve and the contributors:
+[github.com/inconshreveable/mousetrap](https://github.com/inconshreveable/mousetrap). Thank you.
 
 ## For the module's maintainers
 
